@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="dark light">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévision Tempo – 7 prochains jours</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bleu:#3b82f6; --bleu-strong:#2563eb; --rouge:#ef4444; --rouge-strong:#dc2626;
+  --blanc:#e2e8f0; --blanc-ink:#0f172a; --blanc-b:#94a3b8;
+  --bg:#0b1120; --card:#111827; --card2:#0f172a; --elev:#1e293b;
+  --ink:#e5e7eb; --ink2:#cbd5e1; --muted:#94a3b8; --line:#1f2a3c; --line2:#334155;
+  --accent:#60a5fa; --violet:#a78bfa; --violet-bg:rgba(167,139,250,.08);
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 10px 30px rgba(0,0,0,.35);
+  --stock-b:rgba(59,130,246,.14); --stock-b-ink:#93c5fd;
+  --stock-w:rgba(226,232,240,.07); --stock-w-ink:#e2e8f0;
+  --stock-r:rgba(239,68,68,.14); --stock-r-ink:#fca5a5;
+  --ok-bg:rgba(34,197,94,.15); --ok-ink:#86efac;
+  --prev-bg:rgba(129,140,248,.18); --prev-ink:#c7d2fe;
+  --err-bg:rgba(239,68,68,.12); --err-ink:#fca5a5; --err-b:rgba(239,68,68,.35);
+  --header:linear-gradient(120deg,#020617,#0b2a6b 50%,#020617);
+  --grid:#1e293b; --axis:#64748b; --real:#e5e7eb; --na:#1a2335;
+  --hatch-b:#1e3a8a; --hatch-w:#475569; --hatch-r:#7f1d1d;
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --bleu:#2563eb; --bleu-strong:#2563eb; --rouge:#dc2626; --rouge-strong:#dc2626;
+  --blanc:#f8fafc; --blanc-ink:#334155; --blanc-b:#94a3b8;
+  --bg:#f1f5f9; --card:#fff; --card2:#f8fafc; --elev:#f1f5f9;
+  --ink:#0f172a; --ink2:#334155; --muted:#64748b; --line:#e2e8f0; --line2:#cbd5e1;
+  --accent:#1d4ed8; --violet:#7c3aed; --violet-bg:#f5f3ff;
+  --shadow:0 1px 3px rgba(15,23,42,.08),0 8px 24px rgba(15,23,42,.05);
+  --stock-b:#dbeafe; --stock-b-ink:#1e3a8a; --stock-w:#f1f5f9; --stock-w-ink:#334155; --stock-r:#fee2e2; --stock-r-ink:#7f1d1d;
+  --ok-bg:#dcfce7; --ok-ink:#166534; --prev-bg:#e0e7ff; --prev-ink:#3730a3;
+  --err-bg:#fef2f2; --err-ink:#991b1b; --err-b:#fecaca;
+  --header:linear-gradient(120deg,#0b2a6b,#1d4ed8 55%,#0b2a6b);
+  --grid:#eef2f7; --axis:#64748b; --real:#0f172a; --na:#f1f5f9;
+  --hatch-b:#93c5fd; --hatch-w:#cbd5e1; --hatch-r:#fca5a5;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;transition:background .2s,color .2s}
+header{background:var(--header);color:#fff;padding:22px 18px 70px;border-bottom:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header h1{margin:0;font-size:1.65rem;letter-spacing:.2px}
+header h1 .flag{display:inline-flex;gap:3px;vertical-align:middle;margin-right:10px}
+header h1 .flag i{display:inline-block;width:9px;height:22px;border-radius:2px}
+header p{margin:6px 0 0;opacity:.8;font-size:.95rem}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;font-size:.88rem}
+.btn{background:rgba(255,255,255,.95);color:#1d4ed8;border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;font-size:.88rem}
+.btn.ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.btn:disabled{opacity:.6;cursor:wait}
+.pill{background:rgba(255,255,255,.12);border-radius:999px;padding:5px 11px}
+main{margin-top:-52px;padding-bottom:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:16px}
+@media(max-width:960px){.grid-3{grid-template-columns:1fr}}
+h2{font-size:1.08rem;margin:0 0 12px}
+h3{font-size:.95rem;margin:16px 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:.82rem}
+.today-box{display:flex;gap:14px;align-items:center}
+.swatch{width:74px;height:74px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;letter-spacing:.5px;flex-shrink:0}
+.c-BLEU{background:var(--bleu-strong);color:#fff;box-shadow:0 0 18px rgba(59,130,246,.25)}
+.c-BLANC{background:var(--blanc);color:var(--blanc-ink);border:2px solid var(--blanc-b)}
+.c-ROUGE{background:var(--rouge-strong);color:#fff;box-shadow:0 0 18px rgba(239,68,68,.3)}
+.c-INCONNU{background:var(--elev);color:var(--muted)}
+.stocks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.stock{border-radius:10px;padding:10px;text-align:center}
+.stock b{display:block;font-size:1.45rem}
+.stock.s-b{background:var(--stock-b);color:var(--stock-b-ink)}
+.stock.s-w{background:var(--stock-w);color:var(--stock-w-ink);border:1px solid var(--line)}
+.stock.s-r{background:var(--stock-r);color:var(--stock-r-ink)}
+.bar{height:6px;border-radius:4px;background:rgba(127,127,127,.18);margin-top:6px;overflow:hidden}
+.bar>span{display:block;height:100%}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+@media(max-width:1100px){.days{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:640px){.days{grid-template-columns:repeat(2,1fr)}}
+.day{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--card2);cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.day:hover{border-color:var(--line2);box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.day.sel{outline:2px solid var(--accent)}
+.day .dname{font-weight:700;font-size:.92rem;text-transform:capitalize}
+.day .ddate{font-size:.78rem;color:var(--muted)}
+.day .col{border-radius:10px;padding:12px 6px;text-align:center;font-weight:800;letter-spacing:.6px;font-size:.92rem}
+.badge{display:inline-block;font-size:.7rem;font-weight:700;padding:2px 7px;border-radius:999px}
+.badge.off{background:var(--ok-bg);color:var(--ok-ink)}
+.badge.prev{background:var(--prev-bg);color:var(--prev-ink)}
+.prob{display:flex;height:10px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.prob span{display:block;height:100%}
+.prob .pb{background:var(--bleu)} .prob .pw{background:var(--blanc)} .prob .pr{background:var(--rouge)}
+.plegend{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:.7rem;color:var(--muted);font-weight:600}
+.plegend .lb{color:var(--bleu)} .plegend .lw{color:var(--ink2)} .plegend .lr{color:var(--rouge)}
+.kv{font-size:.76rem;color:var(--ink2);display:grid;grid-template-columns:1fr auto;gap:2px 6px}
+.kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.status{display:flex;flex-direction:column;gap:6px;font-size:.84rem}
+.status div{display:flex;gap:8px;align-items:flex-start}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex-shrink:0;background:var(--line2)}
+.dot.ok{background:#22c55e;box-shadow:0 0 8px rgba(34,197,94,.5)}.dot.err{background:#ef4444}.dot.load{background:#f59e0b;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.section{margin-top:16px}
+.detail{margin-top:14px;border-top:1px dashed var(--line2);padding-top:12px;font-size:.88rem}
+.detail table{border-collapse:collapse;width:100%;font-size:.84rem}
+.detail td{padding:4px 6px;border-bottom:1px solid var(--line);color:var(--ink2)}
+.detail td:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+svg text{font-family:inherit}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:5px}
+.cal{display:grid;grid-template-columns:70px repeat(31,minmax(0,22px));gap:3px;font-size:.68rem;align-items:center}
+.cal .m{color:var(--muted);text-transform:capitalize}
+.cal .c{aspect-ratio:1/1;border-radius:3px;min-width:6px}
+.cal .c.BLEU{background:var(--bleu)} .cal .c.BLANC{background:var(--blanc);border:1px solid var(--blanc-b)} .cal .c.ROUGE{background:var(--rouge)}
+.cal .c.PREV-BLEU{background:repeating-linear-gradient(45deg,var(--bleu) 0 2px,var(--hatch-b) 2px 4px)}
+.cal .c.PREV-BLANC{background:repeating-linear-gradient(45deg,var(--blanc) 0 2px,var(--hatch-w) 2px 4px)}
+.cal .c.PREV-ROUGE{background:repeating-linear-gradient(45deg,var(--rouge) 0 2px,var(--hatch-r) 2px 4px)}
+.cal .c.NA{background:var(--na)}
+.method{font-size:.88rem;color:var(--ink2)}
+.method b{color:var(--ink)}
+.method code{background:var(--elev);padding:1px 5px;border-radius:4px;font-size:.84rem}
+.formula{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-family:ui-monospace,Consolas,monospace;font-size:.82rem;overflow-x:auto;white-space:pre;color:var(--accent)}
+.conf{border-collapse:collapse;font-size:.82rem;margin-top:6px}
+.conf td,.conf th{border:1px solid var(--line2);padding:4px 9px;text-align:center}
+.conf th{background:var(--elev)}
+.conf td.hit{background:var(--ok-bg);color:var(--ok-ink);font-weight:700}
+.err-box{background:var(--err-bg);color:var(--err-ink);border:1px solid var(--err-b);border-radius:10px;padding:10px 12px;font-size:.88rem;margin-top:10px;display:none}
+.loader{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.9rem;padding:20px 0}
+.spin{width:20px;height:20px;border:3px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+footer{font-size:.78rem;color:var(--muted);text-align:center;padding:10px 16px 30px}
+a{color:var(--accent)}
+/* graphique */
+.ch-grid{stroke:var(--grid)} .ch-axis{fill:var(--axis)} .ch-axis2{fill:var(--muted);opacity:.7}
+.ch-zone{fill:var(--violet-bg)} .ch-violet{fill:var(--violet)}
+.ch-wr{stroke:var(--axis)} .ch-r{stroke:var(--rouge)} .ch-real{stroke:var(--real)} .ch-fc{stroke:var(--violet)} .ch-band{fill:var(--violet);opacity:.18}
+.pt-real{stroke:var(--real)} .pt-fc{stroke:var(--violet)}
+.pt-BLEU{fill:var(--bleu)} .pt-BLANC{fill:#f8fafc} .pt-ROUGE{fill:var(--rouge)} .pt-NA{fill:var(--line2)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1><span class="flag"><i style="background:#3b82f6"></i><i style="background:#fff"></i><i style="background:#ef4444"></i></span>Prévision des jours Tempo – 7 prochains jours</h1>
+    <p>Reproduction de l'algorithme de RTE (« Méthode de choix des jours Tempo », indice 2 du 07/01/2025) alimentée par des données ouvertes en temps réel.</p>
+    <div class="toolbar">
+      <button class="btn" id="refresh">⟳ Actualiser</button>
+      <button class="btn ghost" id="themeBtn" title="Changer de thème">☀️ Thème clair</button>
+      <span class="pill" id="updated">Chargement…</span>
+      <span class="pill" id="seasonPill">Saison –</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="card">
+    <h2>Prévision J+1 à J+7</h2>
+    <div id="loader" class="loader"><div class="spin"></div>Récupération des données et calcul de la prévision…</div>
+    <div class="days" id="days"></div>
+    <div class="err-box" id="errBox"></div>
+    <div class="detail" id="detail" style="display:none"></div>
+  </div>
+
+  <div class="grid-3 section">
+    <div class="card">
+      <h2>Aujourd'hui</h2>
+      <div class="today-box">
+        <div class="swatch c-INCONNU" id="todaySw">…</div>
+        <div>
+          <div style="font-weight:700;text-transform:capitalize" id="todayDate">–</div>
+          <div class="small muted" id="todayInfo">Couleur officielle RTE</div>
+        </div>
+      </div>
+      <h3>Stock restant de la saison</h3>
+      <div class="stocks" id="stocks">
+        <div class="stock s-b"><b>–</b>Bleus</div>
+        <div class="stock s-w"><b>–</b>Blancs</div>
+        <div class="stock s-r"><b>–</b>Rouges</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Sources de données</h2>
+      <div class="status" id="status"></div>
+      <p class="small muted" style="margin-top:12px">Toutes les données sont rechargées à chaque ouverture ou actualisation de la page (aucun cache). La couleur de J+1 est publiée par RTE vers 11 h.</p>
+    </div>
+    <div class="card">
+      <h2>Validation de l'algorithme</h2>
+      <div class="small muted">Rejeu de l'algorithme sur la saison précédente à partir de la consommation nette <u>réalisée</u> (sans erreur de prévision météo), comparé aux couleurs réellement tirées par RTE.</div>
+      <div id="valid" class="small" style="margin-top:8px">–</div>
+    </div>
+  </div>
+
+  <div class="card section">
+    <h2>Consommation nette normalisée et seuils Tempo</h2>
+    <div class="small muted">30 derniers jours (données réalisées, couleur réelle) et 7 jours de prévision (avec intervalle d'incertitude ±1σ). Un jour devient <b>blanc</b> si la valeur dépasse le seuil Blanc+Rouge, <b>rouge</b> si elle dépasse aussi le seuil Rouge (sous contraintes de calendrier).</div>
+    <div id="chart" style="margin-top:8px"></div>
+    <div class="legend">
+      <span><i style="border-top:2px dashed var(--axis);height:0"></i>Seuil Blanc+Rouge</span>
+      <span><i style="border-top:2px dashed var(--rouge);height:0"></i>Seuil Rouge</span>
+      <span><i style="background:var(--real)"></i>Réalisé</span>
+      <span><i style="background:var(--violet)"></i>Prévision</span>
+    </div>
+  </div>
+
+  <div class="card section">
+    <h2>Calendrier de la saison</h2>
+    <div class="small muted" style="margin-bottom:8px">Couleurs officielles (pleines) et prévisions (hachurées).</div>
+    <div class="cal" id="cal"></div>
+  </div>
+
+  <div class="card section method">
+    <h2>Méthode</h2>
+    <p><b>1. Consommation nette</b> : consommation nationale – production éolienne – production photovoltaïque (moyenne journalière, MW). Historique : <i>éCO2mix</i> RTE via l'Open Data Réseaux Énergies (ODRÉ).</p>
+    <p><b>2. Prévision à 7 jours</b> :</p>
+    <ul>
+      <li><b>Consommation</b> : modèle de régression (ré-estimé à chaque ouverture sur les ~2 dernières années) en fonction de la température France lissée (moyenne pondérée de 16 villes, Open-Meteo), du jour de la semaine, des jours fériés et de la saison, corrigé de l'erreur récente. Pour J+1, la prévision officielle RTE (<code>prevision_j1</code>) est utilisée dès qu'elle est publiée.</li>
+      <li><b>Éolien</b> : facteur de charge calculé à partir du vent à 100 m prévu sur 8 zones de production, calé sur les 60 derniers jours.</li>
+      <li><b>Solaire</b> : rayonnement solaire prévu, calé sur les 60 derniers jours.</li>
+    </ul>
+    <p><b>3. Normalisation</b> (fiche RTE §2), sur un an glissant :</p>
+    <div class="formula">C_std = (C_nette − q_conso,0.4) / [ (q_conso,0.8 − q_conso,0.4) · e^(−γ·(q_temp,0.3 − κ)) ]
+γ = −0.1176   κ = 8.3042 °C</div>
+    <p><b>4. Seuils</b> (fiche RTE §3) — <i>j</i> = numéro du jour dans l'année Tempo (1 = 1<sup>er</sup> septembre) :</p>
+    <div class="formula">Seuil Blanc+Rouge = 4.00 − 0.015·j − 0.026·(Stock rouge + Stock blanc)
+Seuil Rouge       = 3.15 − 0.010·j − 0.031·Stock rouge</div>
+    <p><b>5. Contraintes</b> : rouges uniquement du 1<sup>er</sup> novembre au 31 mars, du lundi au vendredi, hors jours fériés, 5 consécutifs maximum ; blancs tous les jours sauf le dimanche ; 22 rouges et 43 blancs par saison. Si le nombre de jours éligibles restants devient égal au stock, le jour est placé d'office (écoulement du stock de fin de période).</p>
+    <p><b>6. Probabilités</b> : 5 000 simulations Monte-Carlo propagent l'incertitude (erreur de modèle, de température et de vent croissante avec l'échéance, erreurs corrélées d'un jour sur l'autre) à travers l'algorithme séquentiel (les stocks évoluent jour après jour).</p>
+    <p class="small muted">⚠️ RTE précise que l'algorithme réel comporte des éléments non publiés (méthode stochastique de gestion des stocks). Cette application est une estimation indépendante, sans lien avec RTE ou EDF. Seules les couleurs marquées « Officiel RTE » font foi.</p>
+  </div>
+</main>
+<footer>
+  Données : <a href="https://www.api-couleur-tempo.fr" target="_blank" rel="noopener">api-couleur-tempo.fr</a> (couleurs officielles RTE) ·
+  <a href="https://odre.opendatasoft.com" target="_blank" rel="noopener">ODRÉ – éCO2mix RTE</a> (consommation, éolien, solaire) ·
+  <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (météo, CC BY 4.0). Données rechargées automatiquement à chaque ouverture.
+</footer>
+
+<script>
+"use strict";
+/* ====================================================================
+   CONFIGURATION
+   ==================================================================== */
+const CFG = {
+  gamma: -0.1176, kappa: 8.3042,                 // normalisation (fiche RTE §2)
+  WR: {A: 4.00, B: -0.015, C: -0.026},           // seuil Blanc + Rouge
+  R:  {A: 3.15, B: -0.010, C: -0.031},           // seuil Rouge
+  nRed: 22, nWhite: 43, maxConsecRed: 5,
+  nSim: 5000, rho: 0.6,
+  horizon: 7,
+  // Villes pour la température France (pondération ≈ poids régional de la consommation)
+  cities: [
+    ["Paris",48.86,2.35,12,0.5],["Lille",50.63,3.06,6,0.3],["Strasbourg",48.58,7.75,3,1],["Metz",49.12,6.18,2.5,1],
+    ["Lyon",45.76,4.84,6,2],["Clermont-Fd",45.78,3.08,2,1],["Marseille",43.30,5.37,3.5,3],["Nice",43.70,7.27,1.5,1.5],
+    ["Toulouse",43.60,1.44,3,3],["Montpellier",43.61,3.88,2.9,3],["Bordeaux",44.84,-0.58,6,2.5],["Nantes",47.22,-1.55,3.8,1.5],
+    ["Rennes",48.11,-1.68,3.4,1],["Rouen",49.44,1.10,3.3,0.5],["Orléans",47.90,1.90,2.6,1.5],["Dijon",47.32,5.04,2.8,1.5]
+  ], // [nom, lat, lon, poids température, poids solaire]
+  windPts: [
+    ["Somme",49.9,2.3,3],["Marne",48.95,4.36,3],["Lorraine",49.1,6.2,1.5],["Aude",43.18,3.0,1],
+    ["Indre",46.8,1.7,1.5],["Bretagne",48.5,-2.76,1],["Offshore St-Nazaire",47.15,-2.6,0.6],["Offshore Fécamp",49.9,0.3,0.6]
+  ]
+};
+const TZ = "Europe/Paris";
+const COLORS = {1:"BLEU",2:"BLANC",3:"ROUGE"};
+const LABEL = {BLEU:"BLEU",BLANC:"BLANC",ROUGE:"ROUGE",INCONNU:"?"};
+
+/* ====================================================================
+   OUTILS DATES
+   ==================================================================== */
+function todayISO(){ return new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
+function addDays(iso,n){ const [y,m,d]=iso.split("-").map(Number); return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10); }
+function diffDays(a,b){ return Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/86400000); }
+function dow(iso){ return new Date(iso+"T12:00:00Z").getUTCDay(); } // 0 = dimanche
+function month(iso){ return +iso.slice(5,7); }
+function doy(iso){ return diffDays(iso.slice(0,4)+"-01-01",iso)+1; }
+function seasonOf(iso){ const y=+iso.slice(0,4), m=month(iso), s=m>=9?y:y-1; return {y:s,start:`${s}-09-01`,end:`${s+1}-08-31`,redEnd:`${s+1}-03-31`,label:`${s}-${s+1}`}; }
+function fmtDay(iso,opt){ return new Date(iso+"T12:00:00Z").toLocaleDateString("fr-FR",Object.assign({timeZone:"UTC"},opt)); }
+const holCache={};
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return `${y}-${String(mo).padStart(2,"0")}-${String(da).padStart(2,"0")}`;}
+function holidays(y){
+  if(holCache[y]) return holCache[y];
+  const e=easter(y), s=new Set(["01-01","05-01","05-08","07-14","08-15","11-01","11-11","12-25"].map(x=>`${y}-${x}`));
+  [1,39,50].forEach(n=>s.add(addDays(e,n)));   // lundi de Pâques, Ascension, lundi de Pentecôte
+  return holCache[y]=s;
+}
+function isHoliday(iso){ return holidays(+iso.slice(0,4)).has(iso); }
+
+/* ====================================================================
+   OUTILS NUMÉRIQUES
+   ==================================================================== */
+function quantile(arr,q){ const a=[...arr].sort((x,y)=>x-y); const p=(a.length-1)*q, lo=Math.floor(p), hi=Math.ceil(p); return a[lo]+(a[hi]-a[lo])*(p-lo); }
+function mean(a){ return a.reduce((s,x)=>s+x,0)/a.length; }
+function std(a){ const m=mean(a); return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/Math.max(1,a.length-1)); }
+function solve(A,b){ // élimination de Gauss avec pivot partiel
+  const n=b.length, M=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){
+    let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    [M[c],M[p]]=[M[p],M[c]];
+    const v=M[c][c]||1e-12;
+    for(let r=c+1;r<n;r++){ const f=M[r][c]/v; for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; }
+  }
+  const x=new Array(n).fill(0);
+  for(let r=n-1;r>=0;r--){ let s=M[r][n]; for(let k=r+1;k<n;k++) s-=M[r][k]*x[k]; x[r]=s/(M[r][r]||1e-12); }
+  return x;
+}
+function ridge(X,y,lambda){
+  const p=X[0].length, A=Array.from({length:p},()=>new Array(p).fill(0)), b=new Array(p).fill(0);
+  for(let i=0;i<X.length;i++){ const xi=X[i]; for(let j=0;j<p;j++){ b[j]+=xi[j]*y[i]; for(let k=0;k<p;k++) A[j][k]+=xi[j]*xi[k]; } }
+  for(let j=1;j<p;j++) A[j][j]+=lambda;
+  return solve(A,b);
+}
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function gaussFactory(seed){ const r=mulberry32(seed); let spare=null; return ()=>{ if(spare!==null){const s=spare;spare=null;return s;} let u=0,v=0; while(u===0)u=r(); v=r(); const m=Math.sqrt(-2*Math.log(u)); spare=m*Math.sin(2*Math.PI*v); return m*Math.cos(2*Math.PI*v);}; }
+
+/* ====================================================================
+   RÉCUPÉRATION DES DONNÉES
+   ==================================================================== */
+const statusEl=document.getElementById("status");
+const SRC={
+  tempo:"Couleurs Tempo officielles (api-couleur-tempo.fr)",
+  eco:"Consommation / éolien / solaire (ODRÉ éCO2mix)",
+  arch:"Historique météo (Open-Meteo Archive)",
+  fc:"Prévisions météo (Open-Meteo)"
+};
+function setStatus(key,state,msg){
+  let el=document.getElementById("st-"+key);
+  if(!el){ el=document.createElement("div"); el.id="st-"+key; statusEl.appendChild(el); }
+  el.innerHTML=`<span class="dot ${state}"></span><span>${SRC[key]}${msg?`<br><span class="muted small">${msg}</span>`:""}</span>`;
+}
+async function getJSON(url,timeout=30000){
+  const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),timeout);
+  try{ const r=await fetch(url,{cache:"no-store",signal:ctl.signal}); if(!r.ok) throw new Error("HTTP "+r.status); return await r.json(); }
+  finally{ clearTimeout(t); }
+}
+const asArr=x=>Array.isArray(x)?x:[x];
+function wavg(vals,w){ let s=0,sw=0,tw=0; for(let i=0;i<vals.length;i++){ tw+=w[i]; const v=vals[i]; if(v!=null&&isFinite(v)){s+=v*w[i];sw+=w[i];} } return sw>=0.6*tw?s/sw:null; }
+
+async function loadTempo(today){
+  const cur=seasonOf(today), prev=seasonOf(addDays(cur.start,-1));
+  const base="https://www.api-couleur-tempo.fr/api";
+  const [lc,lp,td,tm]=await Promise.all([
+    getJSON(`${base}/joursTempo?periode=${cur.label}`).catch(()=>[]),
+    getJSON(`${base}/joursTempo?periode=${prev.label}`).catch(()=>[]),
+    getJSON(`${base}/jourTempo/today`).catch(()=>null),
+    getJSON(`${base}/jourTempo/tomorrow`).catch(()=>null)
+  ]);
+  const colors=new Map();
+  for(const x of [...asArr(lp),...asArr(lc),td,tm]) if(x&&x.dateJour&&COLORS[x.codeJour]) colors.set(x.dateJour,COLORS[x.codeJour]);
+  if(colors.size===0) throw new Error("aucune donnée");
+  return colors;
+}
+
+async function loadEco(start){
+  const B="https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets";
+  const sel="date, avg(consommation) as c, avg(eolien) as e, avg(solaire) as s, count(consommation) as n";
+  const q=(ds,select,where)=>`${B}/${ds}/exports/json?`+new URLSearchParams({select,group_by:"date",where,order_by:"date"});
+  const [def,tr]=await Promise.all([
+    getJSON(q("eco2mix-national-cons-def",sel,`date_heure>='${start}'`),60000).catch(()=>[]),
+    getJSON(q("eco2mix-national-tr",sel+", avg(prevision_j1) as pj1, count(prevision_j1) as npj1, avg(prevision_j) as pj, count(prevision_j) as npj","date_heure>='2000-01-01'"),60000)
+  ]);
+  const hist=new Map(), rtePrev=new Map();
+  for(const r of def) if(r.c!=null&&r.n>=44) hist.set(r.date,{c:r.c,e:r.e||0,s:r.s||0});
+  for(const r of tr){
+    if(r.c!=null&&r.n>=88) hist.set(r.date,{c:r.c,e:r.e||0,s:r.s||0});
+    else{
+      if(r.pj!=null&&r.npj>=88) rtePrev.set(r.date,{c:r.pj,src:"prévision RTE J"});
+      else if(r.pj1!=null&&r.npj1>=88) rtePrev.set(r.date,{c:r.pj1,src:"prévision RTE J-1"});
+    }
+  }
+  if(hist.size<200) throw new Error("historique insuffisant");
+  return {hist,rtePrev};
+}
+
+async function loadArchive(start,end){
+  const c=CFG.cities;
+  const url="https://archive-api.open-meteo.com/v1/archive?"+new URLSearchParams({
+    latitude:c.map(x=>x[1]).join(","),longitude:c.map(x=>x[2]).join(","),
+    start_date:start,end_date:end,daily:"temperature_2m_mean",timezone:TZ});
+  const d=asArr(await getJSON(url,60000));
+  const T=new Map(), w=c.map(x=>x[3]), times=d[0].daily.time;
+  times.forEach((t,i)=>{ const v=wavg(d.map(x=>x.daily.temperature_2m_mean[i]),w); if(v!=null) T.set(t,v); });
+  return T;
+}
+
+async function loadForecast(){
+  const c=CFG.cities, wp=CFG.windPts;
+  const u1="https://api.open-meteo.com/v1/forecast?"+new URLSearchParams({
+    latitude:c.map(x=>x[1]).join(","),longitude:c.map(x=>x[2]).join(","),
+    daily:"temperature_2m_mean,shortwave_radiation_sum",past_days:92,forecast_days:16,timezone:TZ});
+  const u2="https://api.open-meteo.com/v1/forecast?"+new URLSearchParams({
+    latitude:wp.map(x=>x[1]).join(","),longitude:wp.map(x=>x[2]).join(","),
+    hourly:"wind_speed_100m",wind_speed_unit:"ms",past_days:92,forecast_days:16,timezone:TZ});
+  const [a,b]=await Promise.all([getJSON(u1,45000),getJSON(u2,45000)]);
+  const d=asArr(a), wt=c.map(x=>x[3]), ws=c.map(x=>x[4]);
+  const T=new Map(), R=new Map();
+  d[0].daily.time.forEach((t,i)=>{
+    const tv=wavg(d.map(x=>x.daily.temperature_2m_mean[i]),wt); if(tv!=null) T.set(t,tv);
+    const rv=wavg(d.map(x=>x.daily.shortwave_radiation_sum[i]),ws); if(rv!=null) R.set(t,rv);
+  });
+  // vent -> facteur de charge (courbe de puissance simplifiée)
+  const cf=v=>v==null?null:(v<3||v>25?0:Math.min(1,(v**3-27)/(12.5**3-27)));
+  const w=asArr(b), ww=wp.map(x=>x[3]), acc=new Map();
+  w[0].hourly.time.forEach((t,i)=>{
+    const v=wavg(w.map(x=>cf(x.hourly.wind_speed_100m[i])),ww); if(v==null) return;
+    const dd=t.slice(0,10); if(!acc.has(dd)) acc.set(dd,[]); acc.get(dd).push(v);
+  });
+  const CF=new Map(); for(const [k,v] of acc) if(v.length>=20) CF.set(k,mean(v));
+  return {T,R,CF};
+}
+
+/* ====================================================================
+   MODÈLE DE CONSOMMATION
+   ==================================================================== */
+function features(d,T,today,dT=0){
+  const t0=T.get(d); if(t0==null) return null;
+  const t1=T.get(addDays(d,-1))??t0, t2=T.get(addDays(d,-2))??t1;
+  const te=0.6*t0+0.25*t1+0.15*t2+dT, w=dow(d), m=month(d), dd=+d.slice(8,10), a=2*Math.PI*doy(d)/365.25;
+  return [1, Math.max(0,15-te), Math.max(0,10-te), Math.max(0,5-te), Math.max(0,te-18), Math.max(0,te-22),
+    w===1?1:0, w===2?1:0, w===3?1:0, w===4?1:0, w===5?1:0, w===6?1:0,
+    isHoliday(d)?1:0, ((m===12&&dd>=24)||(m===1&&dd<=1))?1:0, (m===8&&dd>=5&&dd<=25)?1:0,
+    Math.cos(a), Math.sin(a), diffDays(today,d)/365];
+}
+function fitConsumption(hist,T,today){
+  const X=[],y=[],dates=[];
+  for(let k=730;k>=1;k--){ const d=addDays(today,-k), h=hist.get(d); if(!h) continue; const f=features(d,T,today); if(!f) continue; X.push(f); y.push(h.c); dates.push(d); }
+  if(X.length<150) throw new Error("pas assez de données pour le modèle de consommation");
+  const beta=ridge(X,y,1.0);
+  const res=X.map((x,i)=>y[i]-dot(beta,x));
+  const n=res.length, last=dates[n-1];
+  const recent=(res[n-1]*3+res[n-2]*2+res[n-3])/6;
+  return {beta,sigma:std(res.slice(-365)),recent,lastDate:last,n};
+}
+function fitLinear(xs,ys){ const mx=mean(xs),my=mean(ys); let sxy=0,sxx=0; xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2;}); const b=sxx>0?sxy/sxx:0, a=my-b*mx; return {a,b,sigma:std(xs.map((x,i)=>ys[i]-(a+b*x)))}; }
+function fitWindSolar(hist,fc,today){
+  const xw=[],yw=[],xs=[],ys=[];
+  for(let k=60;k>=1;k--){ const d=addDays(today,-k), h=hist.get(d); if(!h) continue;
+    if(fc.CF.has(d)){ xw.push(fc.CF.get(d)); yw.push(h.e); }
+    if(fc.R.has(d)){ xs.push(fc.R.get(d)); ys.push(h.s); } }
+  if(xw.length<20||xs.length<20) throw new Error("pas assez de données éolien/solaire");
+  return {wind:fitLinear(xw,yw),solar:fitLinear(xs,ys)};
+}
+
+/* ====================================================================
+   NORMALISATION (fiche RTE §2)
+   ==================================================================== */
+function normParams(hist,T,day){
+  const c=[],t=[];
+  for(let k=1;k<=365;k++){ const d=addDays(day,-k), h=hist.get(d); if(h) c.push(h.c-h.e-h.s); const tv=T.get(d); if(tv!=null) t.push(tv); }
+  if(c.length<300) return null;
+  const q4=quantile(c,.4), q8=quantile(c,.8), qT=t.length>=300?quantile(t,.3):CFG.kappa;
+  const scale=(q8-q4)*Math.exp(-CFG.gamma*(qT-CFG.kappa));
+  return {q4,q8,qT,scale};
+}
+const normalize=(net,p)=>(net-p.q4)/p.scale;
+
+/* ====================================================================
+   ALGORITHME DE CHOIX (fiche RTE §3 + contraintes)
+   ==================================================================== */
+const eligCache={};
+function eligibility(season){
+  if(eligCache[season.label]) return eligCache[season.label];
+  const red=new Map(), white=new Map(); let nr=0,nw=0;
+  for(let d=season.end; d>=season.start; d=addDays(d,-1)){
+    if(isRedDate(d)) nr++; if(dow(d)!==0) nw++;
+    red.set(d,nr); white.set(d,nw);
+  }
+  return eligCache[season.label]={red,white};
+}
+function isRedDate(d){ const m=month(d), w=dow(d); return (m>=11||m<=3) && w>=1 && w<=5 && !isHoliday(d); }
+function thresholds(d,Sr,Sw){
+  const s=seasonOf(d), j=diffDays(s.start,d)+1;
+  return {j, wr:CFG.WR.A+CFG.WR.B*j+CFG.WR.C*(Sr+Sw), r:CFG.R.A+CFG.R.B*j+CFG.R.C*Sr};
+}
+function decide(d,z,st){
+  const s=seasonOf(d), el=eligibility(s), th=thresholds(d,st.Sr,st.Sw);
+  const redOK=isRedDate(d)&&st.Sr>0&&st.consec<CFG.maxConsecRed;
+  const whiteOK=dow(d)!==0&&st.Sw>0;
+  let c="BLEU", why="";
+  if(redOK && el.red.get(d)<=st.Sr){ c="ROUGE"; why="placement forcé (écoulement du stock rouge)"; }
+  else if(redOK && z>th.r){ c="ROUGE"; why="seuil rouge franchi"; }
+  else if(whiteOK && el.white.get(d)<=st.Sw){ c="BLANC"; why="placement forcé (écoulement du stock blanc)"; }
+  else if(whiteOK && z>th.wr){ c="BLANC"; why= z>th.r?"seuil rouge franchi mais rouge interdit ce jour":"seuil blanc franchi"; }
+  else why= z>th.wr?"seuil franchi mais contraintes de calendrier":"aucun seuil franchi";
+  return {c,why,th};
+}
+function applyColor(st,c){
+  if(c==="ROUGE"){ st.Sr--; st.consec++; } else { st.consec=0; if(c==="BLANC") st.Sw--; }
+}
+function stateBefore(d,colors){
+  const s=seasonOf(d), st={Sr:CFG.nRed,Sw:CFG.nWhite,consec:0};
+  for(let x=s.start; x<d; x=addDays(x,1)){ const c=colors.get(x); if(c) applyColor(st,c); else st.consec=0; }
+  return st;
+}
+function constraintsText(d){
+  const out=[], w=dow(d), m=month(d);
+  if(w===0) out.push("Dimanche : toujours bleu");
+  else if(!(m>=11||m<=3)) out.push("Rouge impossible (hors 1er nov.–31 mars)");
+  else if(w===6) out.push("Samedi : rouge impossible");
+  if(isHoliday(d)&&w!==0) out.push("Jour férié : rouge impossible");
+  return out;
+}
+
+/* ====================================================================
+   PROGRAMME PRINCIPAL
+   ==================================================================== */
+let LAST=null;
+async function run(){
+  const btn=document.getElementById("refresh"); btn.disabled=true;
+  document.getElementById("loader").style.display="flex";
+  document.getElementById("days").innerHTML=""; document.getElementById("detail").style.display="none";
+  const errBox=document.getElementById("errBox"); errBox.style.display="none";
+  statusEl.innerHTML="";
+  const today=todayISO(), cur=seasonOf(today), prev=seasonOf(addDays(cur.start,-1));
+  const histStart=addDays(prev.start,-370);
+  Object.keys(SRC).forEach(k=>setStatus(k,"load","chargement…"));
+  document.getElementById("seasonPill").textContent="Saison "+cur.label;
+
+  const wrap=(key,p,okMsg)=>p.then(v=>{setStatus(key,"ok",okMsg(v));return v;}).catch(e=>{setStatus(key,"err","indisponible : "+e.message);return null;});
+  const [colors,eco,arch,fc]=await Promise.all([
+    wrap("tempo",loadTempo(today),v=>`${v.size} jours chargés`),
+    wrap("eco",loadEco(histStart),v=>`${v.hist.size} jours d'historique · dernier jour complet : ${fmtDay([...v.hist.keys()].sort().pop(),{day:"numeric",month:"short"})}`),
+    wrap("arch",loadArchive(histStart,addDays(today,-2)),v=>`${v.size} jours de température France`),
+    wrap("fc",loadForecast(),v=>`prévisions jusqu'au ${fmtDay([...v.T.keys()].sort().pop(),{day:"numeric",month:"short"})}`)
+  ]);
+  const colorsMap=colors||new Map();
+  renderToday(today,colorsMap,cur);
+
+  try{
+    if(!eco) throw new Error("Les données de consommation (ODRÉ) sont indispensables au calcul et n'ont pas pu être chargées.");
+    if(!fc) throw new Error("Les prévisions météo (Open-Meteo) sont indispensables au calcul et n'ont pas pu être chargées.");
+    // Fusion températures : archive (réanalyse) prioritaire, complétée par les prévisions
+    const T=new Map(fc.T); if(arch) for(const [k,v] of arch) T.set(k,v);
+    const res=forecast(today,colorsMap,eco,fc,T);
+    LAST=res;
+    renderDays(res); renderChart(res); renderCalendar(res,cur); renderValidation(res,prev);
+  }catch(e){
+    console.error(e);
+    errBox.textContent="⚠️ "+e.message; errBox.style.display="block";
+  }
+  document.getElementById("loader").style.display="none";
+  document.getElementById("updated").textContent="Mis à jour le "+new Date().toLocaleString("fr-FR",{timeZone:TZ,dateStyle:"short",timeStyle:"short"});
+  btn.disabled=false;
+}
+
+function forecast(today,colors,eco,fc,T){
+  const {hist,rtePrev}=eco;
+  const model=fitConsumption(hist,T,today);
+  const ws=fitWindSolar(hist,fc,today);
+  const np=normParams(hist,T,today);
+  if(!np) throw new Error("Historique de consommation nette insuffisant pour la normalisation.");
+
+  // Prévision déterministe + écart-type pour J … J+7
+  const days=[];
+  for(let L=0;L<=CFG.horizon;L++){
+    const d=addDays(today,L), f=features(d,T,today);
+    if(!f) throw new Error("Prévision de température manquante pour le "+d);
+    const lagModel=diffDays(model.lastDate,d);
+    let C=dot(model.beta,f)+model.recent*Math.pow(0.8,lagModel), cSrc="modèle température", sC;
+    const sens=Math.abs(dot(model.beta,features(d,T,today,-0.5))-dot(model.beta,features(d,T,today,0.5)));
+    const sT=0.6+0.3*L;
+    if(rtePrev.has(d)){ C=rtePrev.get(d).c; cSrc=rtePrev.get(d).src; sC=Math.sqrt(700**2+(sens*0.4)**2); }
+    else sC=Math.sqrt((model.sigma*0.85)**2+(sens*sT)**2);
+    const cf=fc.CF.get(d), rad=fc.R.get(d);
+    const E=Math.max(0,ws.wind.a+ws.wind.b*(cf??0)), S=Math.max(0,ws.solar.a+ws.solar.b*(rad??0));
+    const sE=Math.min(4500,Math.sqrt(ws.wind.sigma**2+(450*Math.max(L,0.5))**2));
+    const sS=Math.sqrt(ws.solar.sigma**2+(120*L)**2);
+    const net=C-E-S, sNet=Math.sqrt(sC**2+sE**2+sS**2);
+    days.push({d,L,T:T.get(d),C,E,S,net,sNet,z:normalize(net,np),sz:sNet/np.scale,cSrc,sens,known:colors.get(d)||null});
+  }
+
+  // Premier jour non connu
+  const fut=days.filter(x=>x.L>=1);
+  let i0=fut.findIndex(x=>!x.known); if(i0<0) i0=fut.length;
+  const start=fut[i0]?fut[i0].d:null;
+  const st0=start?stateBefore(start,colors):null;
+
+  // Trajectoire centrale
+  if(start){
+    const st={...st0};
+    for(let i=i0;i<fut.length;i++){ const x=fut[i]; if(x.d===seasonOf(x.d).start){st.Sr=CFG.nRed;st.Sw=CFG.nWhite;st.consec=0;}
+      x.stBefore={...st}; const r=decide(x.d,x.z,st); x.central=r.c; x.why=r.why; x.th=r.th; applyColor(st,r.c); }
+    // Monte-Carlo
+    const g=gaussFactory(20141101), n=fut.length-i0, cnt=Array.from({length:n},()=>({BLEU:0,BLANC:0,ROUGE:0}));
+    for(let s=0;s<CFG.nSim;s++){
+      const st2={...st0}; let e=0;
+      for(let k=0;k<n;k++){
+        const x=fut[i0+k];
+        e=k===0?g():CFG.rho*e+Math.sqrt(1-CFG.rho**2)*g();
+        if(x.d===seasonOf(x.d).start){st2.Sr=CFG.nRed;st2.Sw=CFG.nWhite;st2.consec=0;}
+        const r=decide(x.d,x.z+x.sz*e,st2); cnt[k][r.c]++; applyColor(st2,r.c);
+      }
+    }
+    cnt.forEach((c,k)=>{ const x=fut[i0+k]; x.prob={BLEU:c.BLEU/CFG.nSim,BLANC:c.BLANC/CFG.nSim,ROUGE:c.ROUGE/CFG.nSim};
+      x.pred=Object.entries(x.prob).sort((a,b)=>b[1]-a[1])[0][0]; });
+  }
+  // seuils pour les jours connus (affichage)
+  for(const x of days) if(x.known||x.L===0){ const st=stateBefore(x.d,colors); x.th=thresholds(x.d,st.Sr,st.Sw); x.stBefore=st; }
+
+  // Historique z sur 30 jours (données réalisées)
+  const past=[];
+  for(let k=30;k>=1;k--){ const d=addDays(today,-k), h=hist.get(d); if(!h) continue; const p=normParams(hist,T,d); if(!p) continue;
+    const st=stateBefore(d,colors); past.push({d,z:normalize(h.c-h.e-h.s,p),th:thresholds(d,st.Sr,st.Sw),color:colors.get(d)||null}); }
+
+  return {today,days,fut,past,np,model,ws,colors,hist,T};
+}
+
+/* ====================================================================
+   AFFICHAGE
+   ==================================================================== */
+function renderToday(today,colors,cur){
+  const c=colors.get(today)||"INCONNU";
+  const sw=document.getElementById("todaySw"); sw.className="swatch c-"+c; sw.textContent=LABEL[c];
+  document.getElementById("todayDate").textContent=fmtDay(today,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  document.getElementById("todayInfo").textContent=c==="INCONNU"?"Couleur non disponible":"Couleur officielle RTE (jour Tempo de 6 h à 6 h)";
+  // stocks : jours connus de la saison en cours
+  let r=0,w=0,b=0,last=null;
+  for(const [d,col] of colors){ if(d>=cur.start&&d<=cur.end){ if(col==="ROUGE")r++; else if(col==="BLANC")w++; else b++; if(!last||d>last)last=d; } }
+  const nDays=diffDays(cur.start,cur.end)+1, nB=nDays-CFG.nRed-CFG.nWhite;
+  const box=(cls,left,tot,lab,col)=>`<div class="stock ${cls}"><b>${left}</b>${lab} restants<div class="small">sur ${tot}</div><div class="bar"><span style="width:${100*left/tot}%;background:${col}"></span></div></div>`;
+  document.getElementById("stocks").innerHTML=box("s-b",nB-b,nB,"Bleus","var(--bleu)")+box("s-w",CFG.nWhite-w,CFG.nWhite,"Blancs","var(--blanc-b)")+box("s-r",CFG.nRed-r,CFG.nRed,"Rouges","var(--rouge)")
+    +(last?`<div class="small muted" style="grid-column:1/-1">Décomptés jusqu'au ${fmtDay(last,{day:"numeric",month:"long"})} inclus.</div>`:"");
+}
+
+const fmtGW=v=>(v/1000).toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1})+" GW";
+const fmt2=v=>v.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=v=>Math.round(v*100)+" %";
+
+function renderDays(res){
+  const el=document.getElementById("days"); el.innerHTML="";
+  res.fut.forEach((x,i)=>{
+    const c=x.known||x.pred, div=document.createElement("div");
+    div.className="day";
+    const badge=x.known?`<span class="badge off">Officiel RTE</span>`:`<span class="badge prev">Prévision · ${pct(x.prob[x.pred])}</span>`;
+    const prob=x.known?"":`<div class="prob"><span class="pb" style="width:${x.prob.BLEU*100}%"></span><span class="pw" style="width:${x.prob.BLANC*100}%"></span><span class="pr" style="width:${x.prob.ROUGE*100}%"></span></div>
+      <div class="plegend"><span class="lb">Bleu ${pct(x.prob.BLEU)}</span><span class="lw">Blanc ${pct(x.prob.BLANC)}</span><span class="lr">Rouge ${pct(x.prob.ROUGE)}</span></div>`;
+    div.innerHTML=`<div><div class="dname">${fmtDay(x.d,{weekday:"long"})}</div><div class="ddate">${fmtDay(x.d,{day:"numeric",month:"long"})} · J+${x.L}</div></div>
+      <div class="col c-${c}">${LABEL[c]}</div>${badge}${prob}
+      <div class="kv"><span>T° moy. France</span><span>${x.T.toFixed(1)} °C</span><span>Conso. nette</span><span>${fmtGW(x.net)}</span><span>Indice normalisé</span><span>${fmt2(x.z)}</span><span>Seuil blanc</span><span>${fmt2(x.th.wr)}</span><span>Seuil rouge</span><span>${fmt2(x.th.r)}</span></div>`;
+    div.onclick=()=>{ document.querySelectorAll(".day").forEach(n=>n.classList.remove("sel")); div.classList.add("sel"); renderDetail(x,res); };
+    el.appendChild(div);
+    if(i===0){ div.classList.add("sel"); renderDetail(x,res); }
+  });
+}
+function renderDetail(x,res){
+  const el=document.getElementById("detail"); el.style.display="block";
+  const cons=constraintsText(x.d);
+  const st=x.stBefore;
+  el.innerHTML=`<b style="text-transform:capitalize">${fmtDay(x.d,{weekday:"long",day:"numeric",month:"long"})}</b> — ${x.known?"couleur officielle publiée par RTE : <b>"+x.known+"</b>":"couleur la plus probable : <b>"+x.pred+"</b> ("+pct(x.prob[x.pred])+"), trajectoire centrale : "+x.central+" — "+x.why}
+  <table style="margin-top:8px">
+    <tr><td>Température moyenne France prévue (lissée pour le modèle)</td><td>${x.T.toFixed(1)} °C</td></tr>
+    <tr><td>Consommation prévue (${x.cSrc})</td><td>${fmtGW(x.C)}</td></tr>
+    <tr><td>Production éolienne prévue</td><td>− ${fmtGW(x.E)}</td></tr>
+    <tr><td>Production solaire prévue</td><td>− ${fmtGW(x.S)}</td></tr>
+    <tr><td><b>Consommation nette prévue</b> (± incertitude 1σ)</td><td><b>${fmtGW(x.net)}</b> ± ${fmtGW(x.sNet)}</td></tr>
+    <tr><td>Normalisation : q40 / q80 conso nette (1 an), q30 température</td><td>${fmtGW(res.np.q4)} / ${fmtGW(res.np.q8)} / ${res.np.qT.toFixed(2)} °C</td></tr>
+    <tr><td><b>Consommation nette normalisée</b></td><td><b>${fmt2(x.z)}</b> ± ${fmt2(x.sz)}</td></tr>
+    <tr><td>Jour Tempo n° j · stocks avant décision (rouge / blanc)</td><td>${x.th.j} · ${st?st.Sr+" / "+st.Sw:"–"}</td></tr>
+    <tr><td>Seuil Blanc+Rouge = 4 − 0,015·j − 0,026·(Sr+Sw)</td><td>${fmt2(x.th.wr)}</td></tr>
+    <tr><td>Seuil Rouge = 3,15 − 0,01·j − 0,031·Sr</td><td>${fmt2(x.th.r)}</td></tr>
+    <tr><td>Contraintes calendrier</td><td>${cons.length?cons.join(" · "):"aucune"}</td></tr>
+  </table>`;
+}
+
+function renderChart(res){
+  const pts=[...res.past.map(p=>({d:p.d,z:p.z,wr:p.th.wr,r:p.th.r,color:p.color,f:false})),
+             ...res.days.filter(x=>x.L>=0).map(x=>({d:x.d,z:x.z,sz:x.sz,wr:x.th.wr,r:x.th.r,color:x.known||x.pred,f:true,L:x.L}))];
+  const W=1100,H=320,ml=46,mr=14,mt=14,mb=46;
+  const vals=pts.flatMap(p=>[p.z+(p.sz||0),p.z-(p.sz||0),p.wr,p.r]);
+  let lo=Math.floor(Math.min(...vals,-1)*2)/2, hi=Math.ceil(Math.max(...vals,1)*2)/2;
+  const x=i=>ml+(W-ml-mr)*i/(pts.length-1), y=v=>mt+(H-mt-mb)*(hi-v)/(hi-lo);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Graphique">`;
+  for(let v=lo;v<=hi+1e-9;v+=0.5){ s+=`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${ml-6}" y="${y(v)+4}" font-size="11" text-anchor="end" class="ch-axis">${v.toFixed(1)}</text>`; }
+  const ti=pts.findIndex(p=>p.f);
+  if(ti>0){ s+=`<rect x="${x(ti)-((x(1)-x(0))/2)}" y="${mt}" width="${W-mr-x(ti)+((x(1)-x(0))/2)}" height="${H-mt-mb}" class="ch-zone"/>`;
+            s+=`<text x="${x(ti)+4}" y="${mt+12}" font-size="11" class="ch-violet">Aujourd'hui → prévision</text>`; }
+  const path=(k,cls,dash)=>`<path d="${pts.map((p,i)=>(i?"L":"M")+x(i).toFixed(1)+","+y(p[k]).toFixed(1)).join("")}" fill="none" class="${cls}" stroke-width="2" ${dash?`stroke-dasharray="6 4"`:""}/>`;
+  s+=path("wr","ch-wr",1)+path("r","ch-r",1);
+  // bande d'incertitude
+  const fp=pts.map((p,i)=>({p,i})).filter(o=>o.p.f&&o.p.sz!=null);
+  if(fp.length){ s+=`<path d="${fp.map((o,k)=>(k?"L":"M")+x(o.i)+","+y(o.p.z+o.p.sz)).join("")}${[...fp].reverse().map(o=>"L"+x(o.i)+","+y(o.p.z-o.p.sz)).join("")}Z" class="ch-band"/>`; }
+  const pp=pts.map((p,i)=>({p,i})).filter(o=>!o.p.f);
+  if(pp.length) s+=`<path d="${pp.map((o,k)=>(k?"L":"M")+x(o.i)+","+y(o.p.z)).join("")}" fill="none" class="ch-real" stroke-width="2"/>`;
+  if(fp.length) s+=`<path d="${[...(pp.length?[pp[pp.length-1]]:[]),...fp].map((o,k)=>(k?"L":"M")+x(o.i)+","+y(o.p.z)).join("")}" fill="none" class="ch-fc" stroke-width="2" stroke-dasharray="4 3"/>`;
+    pts.forEach((p,i)=>{
+    s+=`<circle cx="${x(i)}" cy="${y(p.z)}" r="${p.f?6:5}" class="pt-${p.color||"NA"} ${p.f?"pt-fc":"pt-real"}" stroke-width="1.5"><title>${p.d} : ${fmt2(p.z)} (${p.color||"?"})</title></circle>`;
+    const lab=(pts.length-1-i)%2===0; if(lab) s+=`<text x="${x(i)}" y="${H-mb+16}" font-size="10" text-anchor="middle" class="${p.f?"ch-violet":"ch-axis"}">${fmtDay(p.d,{day:"2-digit",month:"2-digit"})}</text>`;
+    if(lab) s+=`<text x="${x(i)}" y="${H-mb+29}" font-size="9" text-anchor="middle" class="ch-axis2">${fmtDay(p.d,{weekday:"short"}).slice(0,2)}</text>`;
+  });
+  s+="</svg>";
+  document.getElementById("chart").innerHTML=s;
+}
+
+function renderCalendar(res,cur){
+  const el=document.getElementById("cal"); let h="<div></div>";
+  for(let d=1;d<=31;d++) h+=`<div class="muted" style="text-align:center">${d%5===0||d===1?d:""}</div>`;
+  const predMap=new Map(res.fut.filter(x=>!x.known).map(x=>[x.d,x.pred]));
+  for(let m=0;m<12;m++){
+    const y=cur.y+(m+9>12?1:0), mo=((m+8)%12)+1, ym=`${y}-${String(mo).padStart(2,"0")}`;
+    h+=`<div class="m">${fmtDay(ym+"-01",{month:"short",year:"2-digit"})}</div>`;
+    const nd=diffDays(ym+"-01",addDays(ym+"-28",4).slice(0,8)+"01");
+    for(let d=1;d<=31;d++){
+      if(d>nd){h+="<div></div>";continue;}
+      const iso=`${ym}-${String(d).padStart(2,"0")}`, c=res.colors.get(iso), p=predMap.get(iso);
+      const cls=c?c:(p?"PREV-"+p:"NA");
+      h+=`<div class="c ${cls}" title="${fmtDay(iso,{weekday:"long",day:"numeric",month:"long"})}${c?" : "+c:p?" : prévision "+p:""}"></div>`;
+    }
+  }
+  el.innerHTML=h;
+}
+
+function renderValidation(res,prev){
+  const {hist,T,colors}=res;
+  const conf={}; let ok=0,n=0;
+  const st={Sr:CFG.nRed,Sw:CFG.nWhite,consec:0};
+  for(let d=prev.start; d<=prev.end; d=addDays(d,1)){
+    const real=colors.get(d), h=hist.get(d), p=normParams(hist,T,d);
+    if(real&&h&&p){
+      const r=decide(d,normalize(h.c-h.e-h.s,p),st);
+      conf[real+"|"+r.c]=(conf[real+"|"+r.c]||0)+1; n++; if(real===r.c) ok++;
+    }
+    if(real) applyColor(st,real); else st.consec=0;   // les stocks suivent les tirages réels
+  }
+  const el=document.getElementById("valid");
+  if(n<100){ el.textContent="Données insuffisantes pour la validation."; return; }
+  const cats=["BLEU","BLANC","ROUGE"], g=k=>conf[k]||0;
+  let t=`<table class="conf"><tr><th>Réel \\ Calculé</th>${cats.map(c=>`<th>${c}</th>`).join("")}</tr>`;
+  for(const a of cats) t+=`<tr><th>${a}</th>${cats.map(b=>`<td class="${a===b?"hit":""}">${g(a+"|"+b)}</td>`).join("")}</tr>`;
+  t+="</table>";
+  const tR=g("ROUGE|ROUGE"), tW=g("BLANC|BLANC");
+  el.innerHTML=`<p>Saison ${prev.label} · ${n} jours rejoués · <b>concordance ${pct(ok/n)}</b><br>
+  Rouges retrouvés : <b>${tR}/${cats.reduce((s,b)=>s+g("ROUGE|"+b),0)}</b> · Blancs retrouvés : <b>${tW}/${cats.reduce((s,b)=>s+g("BLANC|"+b),0)}</b></p>${t}
+  <p class="muted">Modèle du jour : consommation σ = ${fmtGW(res.model.sigma)} (sur ${res.model.n} jours), éolien σ = ${fmtGW(res.ws.wind.sigma)}, solaire σ = ${fmtGW(res.ws.solar.sigma)}.</p>`;
+}
+
+document.getElementById("refresh").addEventListener("click",run);
+(function(){
+  const btn=document.getElementById("themeBtn");
+  let theme="dark"; try{ theme=localStorage.getItem("tempoTheme")||"dark"; }catch(e){}
+  const apply=t=>{ theme=t; if(t==="light") document.documentElement.setAttribute("data-theme","light"); else document.documentElement.removeAttribute("data-theme");
+    btn.textContent=t==="light"?"🌙 Thème sombre":"☀️ Thème clair"; try{ localStorage.setItem("tempoTheme",t); }catch(e){} };
+  apply(theme);
+  btn.addEventListener("click",()=>apply(theme==="light"?"dark":"light"));
+})();
+run();
+</script>
+</body>
+</html>
